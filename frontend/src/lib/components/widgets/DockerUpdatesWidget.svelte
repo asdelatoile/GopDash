@@ -22,6 +22,7 @@
 	let pruning = $state(false);
 	let pruneMessage = $state<string | null>(null);
 	let updating = $state<Record<string, boolean>>({});
+	let updateErrors = $state<Record<string, string>>({});
 	let error = $state<string | null>(null);
 
 	const locale = $derived(resolveLocale(appConfig.data));
@@ -66,14 +67,22 @@
 	}
 
 	async function updateContainer(item: ContainerUpdateInfo) {
-		updating[item.id] = true;
+		const key = item.id;
+		updating = { ...updating, [key]: true };
+		const nextErrors = { ...updateErrors };
+		delete nextErrors[key];
+		updateErrors = nextErrors;
+
 		try {
 			await api.updateContainer(item.id);
+			// Laisse Docker stabiliser l'image recréée avant la revérification.
+			await new Promise((resolve) => setTimeout(resolve, 1000));
 			await loadUpdates(true);
 		} catch (e) {
-			console.error(e);
+			const message = e instanceof Error ? e.message : t('docker_updates_error', locale);
+			updateErrors = { ...updateErrors, [key]: message };
 		} finally {
-			updating[item.id] = false;
+			updating = { ...updating, [key]: false };
 		}
 	}
 
@@ -172,7 +181,11 @@
 				</div>
 				<div class="flex items-center justify-between gap-2 text-[10px] text-muted-foreground pl-4">
 					<span>{statusLabel(item.status)}</span>
-					{#if item.error}
+					{#if updateErrors[item.id]}
+						<span class="truncate text-destructive" title={updateErrors[item.id]}>
+							{updateErrors[item.id]}
+						</span>
+					{:else if item.error}
 						<span class="truncate" title={item.error}>{item.error}</span>
 					{/if}
 				</div>

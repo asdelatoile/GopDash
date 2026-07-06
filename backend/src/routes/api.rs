@@ -282,9 +282,9 @@ async fn list_docker_updates(
 async fn update_container_image(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
-) -> AppResult<Json<serde_json::Value>> {
-    state.docker.update_container_image(&id).await?;
-    Ok(Json(serde_json::json!({ "status": "updated" })))
+) -> AppResult<Json<crate::services::docker_updates::UpdateContainerResult>> {
+    let result = state.docker.update_container_image(&id).await?;
+    Ok(Json(result))
 }
 
 async fn prune_unused_images(

@@ -74,7 +74,9 @@ export const api = {
 	},
 
 	updateContainer: (id: string) =>
-		request(`/docker/containers/${id}/update`, { method: 'POST' }),
+		request<import('./types').UpdateContainerResult>(`/docker/containers/${id}/update`, {
+			method: 'POST'
+		}),
 
 	pruneUnusedImages: () =>
 		request<import('./types').ImagePruneResult>('/docker/images/prune', { method: 'POST' }),

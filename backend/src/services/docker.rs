@@ -93,7 +93,10 @@ impl DockerService {
             .await
     }
 
-    pub async fn update_container_image(&self, id: &str) -> AppResult<()> {
+    pub async fn update_container_image(
+        &self,
+        id: &str,
+    ) -> AppResult<crate::services::docker_updates::UpdateContainerResult> {
         let docker = self.docker()?;
         self.updates.update_container(docker, id).await
     }

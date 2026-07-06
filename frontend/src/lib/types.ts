@@ -167,6 +167,11 @@ export interface DockerUpdatesResponse {
 	checked_at: string;
 }
 
+export interface UpdateContainerResult {
+	container_id: string;
+	name: string;
+}
+
 export interface ImagePruneResult {
 	images_deleted: number;
 	space_reclaimed: number;
