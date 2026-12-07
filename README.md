@@ -168,8 +168,8 @@ In `config/app.yaml`, under `settings`:
 ```yaml
 settings:
   persist_layout: true
-  locale: en-US          # BCP 47 — fr-FR, en-US…
-  timezone: Europe/Paris # IANA — Europe/Paris, America/New_York…
+  locale: en-US          # BCP 47 — default: en-US; use fr-FR for French UI
+  timezone: UTC          # IANA — Europe/Paris, America/New_York…
   grid:
     columns: 24          # Gridstack columns (default: 24)
     cell_height: 15      # cell height in px (default: 15)
@@ -177,7 +177,34 @@ settings:
 
 These values are exposed via `/api/config` and used by widgets (dates, units, labels).
 
-UI strings live in `frontend/src/locales/` (`fr.json`, `en.json`). The active language is derived from `settings.locale` (e.g. `en-US` → `en.json`). To add a language, create a `{lang}.json` file with the same keys and register it in `locale.ts`.
+### UI language
+
+Built-in catalogs: **English** (default) and **French**.
+
+Set `settings.locale` in `config/app.yaml` — the language code before the region selects the catalog:
+
+| `locale` | UI strings |
+|----------|------------|
+| `en-US`, `en-GB`, … | `frontend/src/locales/en.json` |
+| `fr-FR`, `fr-CA`, … | `frontend/src/locales/fr.json` |
+
+Dates and numbers still follow the full BCP 47 tag (e.g. `fr-FR` → French formatting). Widget titles in YAML are free text and are not translated.
+
+To add another language, create `{lang}.json` with the same keys and register it in `frontend/src/lib/locale.ts`.
+
+### Widget header
+
+Common options on any widget in `config/dashboard.yaml`:
+
+```yaml
+- type: system
+  id: system-1
+  title: System
+  show_header: true              # show title + icon (default: true)
+  header_url: https://example.com  # optional — open this URL when clicking the header (new tab)
+```
+
+When `header_url` is set (and `show_header` is not `false`), the header title becomes a link.
 
 ### Search engines
 
@@ -284,6 +311,7 @@ Widget in `config/dashboard.yaml`:
   id: jellyfin-1
   title: Jellyfin
   icon: sh:jellyfin
+  # header_url: https://jellyfin.local  # optional — makes the header open Jellyfin
   show_now_playing: true      # now playing sessions (default: true)
   show_library_counts: true   # movies / series / episodes (default: true)
   max_sessions: 3             # max number of sessions displayed

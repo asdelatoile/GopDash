@@ -2,8 +2,8 @@ import type { AppConfig } from './types';
 import fr from '../locales/fr.json';
 import en from '../locales/en.json';
 
-export const DEFAULT_LOCALE = 'fr-FR';
-export const DEFAULT_TIMEZONE = 'Europe/Paris';
+export const DEFAULT_LOCALE = 'en-US';
+export const DEFAULT_TIMEZONE = 'UTC';
 
 export type MessageKey = keyof typeof fr;
 

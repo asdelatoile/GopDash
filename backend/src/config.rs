@@ -88,6 +88,8 @@ pub enum WidgetConfig {
         collapse_groups: bool,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
     },
     #[serde(rename = "docker-updates")]
     DockerUpdates {
@@ -108,6 +110,8 @@ pub enum WidgetConfig {
         show_all: bool,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
     },
     #[serde(rename = "docker-stack")]
     DockerStack {
@@ -124,6 +128,8 @@ pub enum WidgetConfig {
         h: i32,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
         /// Groupes de containers / stacks Compose à contrôler ensemble
         #[serde(default)]
         stacks: Vec<DockerStackGroup>,
@@ -142,6 +148,8 @@ pub enum WidgetConfig {
         h: i32,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
     },
     Weather {
         id: String,
@@ -161,6 +169,8 @@ pub enum WidgetConfig {
         show_forecast: Option<bool>,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
     },
     Bookmarks {
         id: String,
@@ -180,6 +190,8 @@ pub enum WidgetConfig {
         columns: u32,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
     },
     Rss {
         id: String,
@@ -198,6 +210,8 @@ pub enum WidgetConfig {
         max_items: u32,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
     },
     Calendar {
         id: String,
@@ -213,6 +227,8 @@ pub enum WidgetConfig {
         h: i32,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
         /// Affiche le jour et l'heure actuels au-dessus de la grille
         #[serde(default = "default_show_today")]
         show_today: bool,
@@ -237,6 +253,8 @@ pub enum WidgetConfig {
         h: i32,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
         /// ID de l'entrée dans services.yaml → search_engines[].id
         service_id: String,
         #[serde(default)]
@@ -256,6 +274,8 @@ pub enum WidgetConfig {
         h: i32,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
         #[serde(default = "default_show_now_playing")]
         show_now_playing: bool,
         #[serde(default = "default_show_library_counts")]
@@ -278,6 +298,8 @@ pub enum WidgetConfig {
         h: i32,
         #[serde(default = "default_show_header")]
         show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
         #[serde(default, alias = "switches")]
         switchs: Vec<HomeAssistantEntityRef>,
         #[serde(default)]
@@ -454,11 +476,11 @@ fn default_persist_layout() -> bool {
 }
 
 fn default_locale() -> String {
-    "fr-FR".into()
+    "en-US".into()
 }
 
 fn default_timezone() -> String {
-    "Europe/Paris".into()
+    "UTC".into()
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

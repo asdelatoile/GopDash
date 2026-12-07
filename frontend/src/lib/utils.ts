@@ -14,10 +14,10 @@ export type WithoutChildrenOrChild<T> = WithoutChildren<WithoutChild<T>>;
 
 import { formatBytes as formatBytesDefault, formatUptime as formatUptimeDefault } from './locale';
 
-export function formatBytes(bytes: number, locale = 'fr-FR'): string {
+export function formatBytes(bytes: number, locale = 'en-US'): string {
 	return formatBytesDefault(bytes, locale);
 }
 
-export function formatUptime(secs: number, locale = 'fr-FR'): string {
+export function formatUptime(secs: number, locale = 'en-US'): string {
 	return formatUptimeDefault(secs, locale);
 }

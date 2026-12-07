@@ -18,8 +18,9 @@ theme:
 settings:
   # true : les déplacements de widgets sont écrits dans config/layout.yaml
   persist_layout: true
-  locale: fr-FR
-  timezone: Europe/Paris
+  # UI language + date formatting (BCP 47). Catalogs: en (default), fr
+  locale: en-US
+  timezone: UTC
   # Grille Gridstack (colonnes × hauteur de cellule en px)
   grid:
     columns: 24

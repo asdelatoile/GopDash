@@ -79,6 +79,7 @@ widgets:
     id: jellyfin-1
     title: Jellyfin
     icon: sh:jellyfin
+    # header_url: https://jellyfin.local  # optional — clickable header link
     show_now_playing: true
     show_library_counts: true
     max_sessions: 3

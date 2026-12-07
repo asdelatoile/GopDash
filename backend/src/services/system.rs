@@ -1,4 +1,5 @@
 use serde::Serialize;
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 use sysinfo::{Components, Disks, System};
 
@@ -70,27 +71,37 @@ fn collect_metrics(system: &Arc<Mutex<System>>) -> SystemMetrics {
         0.0
     };
 
-    let disks = Disks::new_with_refreshed_list()
+    let mut disks: Vec<DiskInfo> = Disks::new_with_refreshed_list()
         .iter()
-        .map(|d| {
+        .filter_map(|d| {
             let total = d.total_space();
+            if total == 0 {
+                return None;
+            }
             let available = d.available_space();
             let used = total.saturating_sub(available);
-            let percent = if total > 0 {
-                (used as f32 / total as f32) * 100.0
-            } else {
-                0.0
-            };
-            DiskInfo {
+            let percent = (used as f32 / total as f32) * 100.0;
+            Some(DiskInfo {
                 name: d.name().to_string_lossy().into(),
                 mount_point: d.mount_point().to_string_lossy().into(),
                 total,
                 used,
                 available,
                 percent,
-            }
+            })
         })
         .collect();
+
+    // Prefer shorter mount points (`/` over `/data`) when collapsing same filesystem.
+    disks.sort_by(|a, b| {
+        a.mount_point
+            .len()
+            .cmp(&b.mount_point.len())
+            .then_with(|| a.mount_point.cmp(&b.mount_point))
+    });
+
+    let mut seen_fs = HashSet::new();
+    disks.retain(|d| seen_fs.insert((d.total, d.available)));
 
     let components = Components::new_with_refreshed_list();
     let temperatures = components

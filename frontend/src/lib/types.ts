@@ -14,6 +14,8 @@ interface BaseWidget {
 	icon?: string;
 	/** Affiche le header (titre + icône). Défaut : true */
 	show_header?: boolean;
+	/** URL opened when clicking the widget header (new tab) */
+	header_url?: string;
 	x: number;
 	y: number;
 	w: number;

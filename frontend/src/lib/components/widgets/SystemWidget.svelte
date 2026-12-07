@@ -65,7 +65,7 @@
 				</div>
 			</div>
 
-			{#each metrics.disks.slice(0, 2) as disk}
+			{#each metrics.disks.slice(0, 4) as disk}
 				<div class="space-y-1">
 					<div class="flex items-center gap-1.5 text-muted-foreground">
 						<HardDrive class="w-3 h-3" />
