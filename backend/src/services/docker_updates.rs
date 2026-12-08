@@ -1,11 +1,16 @@
 use crate::error::{AppError, AppResult};
-use crate::services::docker::{extract_compose_info, matches_filter};
-use bollard::container::{
-    Config, CreateContainerOptions, InspectContainerOptions, ListContainersOptions,
-    NetworkingConfig, RemoveContainerOptions, StopContainerOptions,
+use crate::services::docker::{
+    container_summary_state_string, extract_compose_info, matches_filter,
 };
-use bollard::image::CreateImageOptions;
-use bollard::models::{ContainerInspectResponse, ContainerSummary, EndpointSettings};
+use bollard::models::{
+    ContainerCreateBody, ContainerInspectResponse, ContainerSummary, EndpointSettings,
+    NetworkingConfig,
+};
+use bollard::query_parameters::{
+    CreateContainerOptionsBuilder, CreateImageOptionsBuilder, InspectContainerOptions,
+    InspectImageOptions, ListContainersOptionsBuilder, RemoveContainerOptionsBuilder,
+    StopContainerOptionsBuilder,
+};
 use bollard::Docker;
 use futures::StreamExt;
 use reqwest::header::{ACCEPT, AUTHORIZATION, USER_AGENT};
@@ -139,10 +144,11 @@ impl DockerUpdatesService {
         force: bool,
         digest_ttl_secs: u64,
     ) -> AppResult<Vec<ContainerUpdateInfo>> {
-        let options = Some(ListContainersOptions::<String> {
-            all: show_all,
-            ..Default::default()
-        });
+        let options = Some(
+            ListContainersOptionsBuilder::default()
+                .all(show_all)
+                .build(),
+        );
 
         let containers = docker
             .list_containers(options)
@@ -202,10 +208,7 @@ impl DockerUpdatesService {
             docker
                 .stop_container(
                     id,
-                    Some(StopContainerOptions {
-                        t: 30,
-                        ..Default::default()
-                    }),
+                    Some(StopContainerOptionsBuilder::default().t(30).build()),
                 )
                 .await
                 .map_err(|e| AppError::Docker(format!("Stop failed: {e}")))?;
@@ -214,31 +217,27 @@ impl DockerUpdatesService {
         docker
             .remove_container(
                 id,
-                Some(RemoveContainerOptions {
-                    force: true,
-                    ..Default::default()
-                }),
+                Some(RemoveContainerOptionsBuilder::default().force(true).build()),
             )
             .await
             .map_err(|e| AppError::Docker(format!("Remove failed: {e}")))?;
 
         let create_config = build_create_config(&inspect, &image)?;
-        let create_options = CreateContainerOptions {
-            name: name.clone(),
-            platform: inspect.platform.clone(),
-        };
+        let mut create_options = CreateContainerOptionsBuilder::default().name(&name);
+        if let Some(platform) = inspect.platform.as_deref() {
+            if !platform.is_empty() {
+                create_options = create_options.platform(platform);
+            }
+        }
 
         let created = docker
-            .create_container(Some(create_options), create_config)
+            .create_container(Some(create_options.build()), create_config)
             .await
             .map_err(|e| AppError::Docker(format!("Recreate failed: {e}")))?;
 
         if was_running {
             docker
-                .start_container(
-                    &created.id,
-                    None::<bollard::container::StartContainerOptions<String>>,
-                )
+                .start_container(&created.id, None)
                 .await
                 .map_err(|e| AppError::Docker(format!("Start failed: {e}")))?;
         }
@@ -296,9 +295,7 @@ impl DockerUpdatesService {
             .and_then(|c| c.image.clone())
             .unwrap_or_else(|| summary.image.unwrap_or_default());
 
-        let state = summary
-            .state
-            .unwrap_or_else(|| "unknown".into());
+        let state = container_summary_state_string(summary.state);
 
         if image.contains('@') {
             return Ok(Some(ContainerUpdateInfo {
@@ -432,7 +429,11 @@ fn parse_image_reference(image: &str) -> Option<ParsedImage> {
 }
 
 async fn local_digests(docker: &Docker, image: &str) -> Vec<String> {
-    let Some(inspected) = docker.inspect_image(image).await.ok() else {
+    let Some(inspected) = docker
+        .inspect_image(image, None::<InspectImageOptions>)
+        .await
+        .ok()
+    else {
         return Vec::new();
     };
 
@@ -445,7 +446,10 @@ async fn local_digests_for_container(
     image_ref: &str,
 ) -> Vec<String> {
     if let Some(image_id) = inspect.image.as_deref() {
-        if let Ok(inspected) = docker.inspect_image(image_id).await {
+        if let Ok(inspected) = docker
+            .inspect_image(image_id, None::<InspectImageOptions>)
+            .await
+        {
             let digests = repo_digests_from_inspect(&inspected);
             if !digests.is_empty() {
                 return digests;
@@ -861,11 +865,12 @@ async fn pull_image(docker: &Docker, image: &str) -> AppResult<()> {
         .ok_or_else(|| AppError::Docker(format!("Invalid image reference: {image}")))?;
 
     let from_image = pull_from_image(&parsed);
-    let options = Some(CreateImageOptions {
-        from_image: from_image.as_str(),
-        tag: parsed.tag.as_str(),
-        ..Default::default()
-    });
+    let options = Some(
+        CreateImageOptionsBuilder::default()
+            .from_image(&from_image)
+            .tag(&parsed.tag)
+            .build(),
+    );
 
     let mut stream = docker.create_image(options, None, None);
     while let Some(result) = stream.next().await {
@@ -893,7 +898,7 @@ fn pull_from_image(parsed: &ParsedImage) -> String {
 fn build_create_config(
     inspect: &ContainerInspectResponse,
     image: &str,
-) -> AppResult<Config<String>> {
+) -> AppResult<ContainerCreateBody> {
     let container_config = inspect
         .config
         .as_ref()
@@ -901,7 +906,7 @@ fn build_create_config(
 
     let json = serde_json::to_value(container_config)
         .map_err(|e| AppError::Internal(e.into()))?;
-    let mut create_config: Config<String> = serde_json::from_value(json)
+    let mut create_config: ContainerCreateBody = serde_json::from_value(json)
         .map_err(|e| AppError::Internal(e.into()))?;
 
     create_config.image = Some(image.to_string());
@@ -918,7 +923,7 @@ fn build_create_config(
                 .map(|name| (name.clone(), EndpointSettings::default()))
                 .collect();
             create_config.networking_config = Some(NetworkingConfig {
-                endpoints_config: endpoints,
+                endpoints_config: Some(endpoints),
             });
         }
     }

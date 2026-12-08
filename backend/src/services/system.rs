@@ -38,7 +38,10 @@ pub struct SystemService {
 
 impl SystemService {
     pub fn new() -> Self {
-        let mut system = System::new_all();
+        let mut system = System::new_all().unwrap_or_else(|e| {
+            tracing::warn!("sysinfo System::new_all failed: {e}");
+            System::new().expect("sysinfo System::new")
+        });
         system.refresh_all();
         Self {
             system: Arc::new(Mutex::new(system)),
@@ -72,25 +75,29 @@ fn collect_metrics(system: &Arc<Mutex<System>>) -> SystemMetrics {
     };
 
     let mut disks: Vec<DiskInfo> = Disks::new_with_refreshed_list()
-        .iter()
-        .filter_map(|d| {
-            let total = d.total_space();
-            if total == 0 {
-                return None;
-            }
-            let available = d.available_space();
-            let used = total.saturating_sub(available);
-            let percent = (used as f32 / total as f32) * 100.0;
-            Some(DiskInfo {
-                name: d.name().to_string_lossy().into(),
-                mount_point: d.mount_point().to_string_lossy().into(),
-                total,
-                used,
-                available,
-                percent,
-            })
+        .map(|disks| {
+            disks
+                .iter()
+                .filter_map(|d| {
+                    let total = d.total_space();
+                    if total == 0 {
+                        return None;
+                    }
+                    let available = d.available_space();
+                    let used = total.saturating_sub(available);
+                    let percent = (used as f32 / total as f32) * 100.0;
+                    Some(DiskInfo {
+                        name: d.name().to_string_lossy().into(),
+                        mount_point: d.mount_point().to_string_lossy().into(),
+                        total,
+                        used,
+                        available,
+                        percent,
+                    })
+                })
+                .collect()
         })
-        .collect();
+        .unwrap_or_default();
 
     // Prefer shorter mount points (`/` over `/data`) when collapsing same filesystem.
     disks.sort_by(|a, b| {
@@ -103,24 +110,27 @@ fn collect_metrics(system: &Arc<Mutex<System>>) -> SystemMetrics {
     let mut seen_fs = HashSet::new();
     disks.retain(|d| seen_fs.insert((d.total, d.available)));
 
-    let components = Components::new_with_refreshed_list();
-    let temperatures = components
-        .iter()
-        .filter_map(|c| {
-            let temp = c.temperature()?;
-            if temp > 0.0 {
-                Some(TempInfo {
-                    label: c.label().to_string(),
-                    celsius: temp,
+    let temperatures = Components::new_with_refreshed_list()
+        .map(|components| {
+            components
+                .iter()
+                .filter_map(|c| {
+                    let temp = c.temperature()?;
+                    if temp > 0.0 {
+                        Some(TempInfo {
+                            label: c.label().to_string(),
+                            celsius: temp,
+                        })
+                    } else {
+                        None
+                    }
                 })
-            } else {
-                None
-            }
+                .collect()
         })
-        .collect();
+        .unwrap_or_default();
 
-    let hostname = System::host_name().unwrap_or_else(|| "unknown".into());
-    let uptime_secs = System::uptime();
+    let hostname = System::host_name().unwrap_or_else(|_| "unknown".into());
+    let uptime_secs = System::uptime().unwrap_or(0);
 
     SystemMetrics {
         cpu_usage,

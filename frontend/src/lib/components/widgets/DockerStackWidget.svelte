@@ -14,7 +14,9 @@
 		groupHasRunning,
 		runningCount
 	} from '$lib/docker-groups';
-	import { Play, Square, RotateCw } from 'lucide-svelte';
+	import Play from '@lucide/svelte/icons/play';
+	import Square from '@lucide/svelte/icons/square';
+	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import { onMount } from 'svelte';
 
 	interface Props {

@@ -6,7 +6,10 @@
 	import { formatBytes, formatUptime } from '$lib/utils';
 	import { appConfig } from '$lib/config.svelte';
 	import { resolveLocale, t } from '$lib/locale';
-	import { Cpu, HardDrive, MemoryStick, Thermometer } from 'lucide-svelte';
+	import Cpu from '@lucide/svelte/icons/cpu';
+	import HardDrive from '@lucide/svelte/icons/hard-drive';
+	import MemoryStick from '@lucide/svelte/icons/memory-stick';
+	import Thermometer from '@lucide/svelte/icons/thermometer';
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
 

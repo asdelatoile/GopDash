@@ -1,21 +1,28 @@
 # syntax=docker/dockerfile:1
 
-# ── Stage 1: Build frontend ──────────────────────────────────────────────────
+# ── Stage 1: Build frontend (npm workspace) ──────────────────────────────────
 FROM node:22-alpine AS frontend-builder
 
-WORKDIR /app/frontend
-COPY frontend/package.json frontend/package-lock.json* ./
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY frontend/package.json ./frontend/
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci 2>/dev/null || npm install
+    npm ci --workspace=frontend
 
-COPY frontend/ ./
-RUN npm run build
+COPY frontend/ ./frontend/
+RUN npm run build --workspace=frontend
 
 # ── Stage 2: Build backend (cargo-chef + cache mounts) ─────────────────────
-FROM rust:1.88-slim-bookworm AS backend-builder
+# sysinfo 0.40 requires Rust >= 1.95
+FROM rust:1.95-slim-bookworm AS backend-builder
 
+# aws-lc-sys (reqwest/rustls) needs a C toolchain + cmake; pkg-config for native deps
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends pkg-config libssl-dev \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        pkg-config \
+        perl \
     && rm -rf /var/lib/apt/lists/* \
     && cargo install cargo-chef --locked
 

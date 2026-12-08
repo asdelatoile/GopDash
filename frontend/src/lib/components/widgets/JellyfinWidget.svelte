@@ -5,7 +5,10 @@
 	import { api } from '$lib/api';
 	import { appConfig } from '$lib/config.svelte';
 	import { resolveLocale, t } from '$lib/locale';
-	import { Film, Pause, Play, Tv } from 'lucide-svelte';
+	import Film from '@lucide/svelte/icons/film';
+	import Pause from '@lucide/svelte/icons/pause';
+	import Play from '@lucide/svelte/icons/play';
+	import Tv from '@lucide/svelte/icons/tv';
 	import { onDestroy, onMount } from 'svelte';
 
 	interface Props {

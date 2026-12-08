@@ -1,11 +1,11 @@
 use crate::config::{AppConfig, ConfigManager, WidgetConfig};
 use crate::error::{AppError, AppResult};
-use bollard::container::{
-    ListContainersOptions, MemoryStats, RestartContainerOptions, StartContainerOptions,
-    Stats, StatsOptions, StopContainerOptions,
+use bollard::models::{
+    ContainerMemoryStats, ContainerStatsResponse, ContainerSummary, ContainerSummaryStateEnum,
 };
-use bollard::image::PruneImagesOptions;
-use bollard::models::ContainerSummary;
+use bollard::query_parameters::{
+    ListContainersOptionsBuilder, PruneImagesOptionsBuilder, StatsOptionsBuilder,
+};
 use bollard::Docker;
 use futures::StreamExt;
 use serde::Serialize;
@@ -107,10 +107,11 @@ impl DockerService {
         filters.insert("dangling".to_string(), vec!["false".to_string()]);
 
         let response = docker
-            .prune_images(Some(PruneImagesOptions {
-                filters,
-                ..Default::default()
-            }))
+            .prune_images(Some(
+                PruneImagesOptionsBuilder::default()
+                    .filters(&filters)
+                    .build(),
+            ))
             .await
             .map_err(|e| AppError::Docker(e.to_string()))?;
 
@@ -131,10 +132,11 @@ impl DockerService {
         filter_names: &[String],
         show_all: bool,
     ) -> AppResult<Vec<ContainerInfo>> {
-        let options = Some(ListContainersOptions::<String> {
-            all: show_all,
-            ..Default::default()
-        });
+        let options = Some(
+            ListContainersOptionsBuilder::default()
+                .all(show_all)
+                .build(),
+        );
 
         let containers = self
             .docker()?
@@ -176,7 +178,7 @@ impl DockerService {
         compose_service: Option<String>,
         stats: Option<&ContainerStats>,
     ) -> ContainerInfo {
-        let state = c.state.clone().unwrap_or_else(|| "unknown".into());
+        let state = container_summary_state_string(c.state);
         let status = c.status.clone().unwrap_or_else(|| "unknown".into());
 
         let health = c.status.as_ref().and_then(|s| {
@@ -229,7 +231,7 @@ impl DockerService {
 
     pub async fn start_container(&self, id: &str) -> AppResult<()> {
         self.docker()?
-            .start_container(id, None::<StartContainerOptions<String>>)
+            .start_container(id, None)
             .await
             .map_err(|e| AppError::Docker(e.to_string()))?;
         Ok(())
@@ -237,7 +239,7 @@ impl DockerService {
 
     pub async fn stop_container(&self, id: &str) -> AppResult<()> {
         self.docker()?
-            .stop_container(id, None::<StopContainerOptions>)
+            .stop_container(id, None)
             .await
             .map_err(|e| AppError::Docker(e.to_string()))?;
         Ok(())
@@ -245,7 +247,7 @@ impl DockerService {
 
     pub async fn restart_container(&self, id: &str) -> AppResult<()> {
         self.docker()?
-            .restart_container(id, None::<RestartContainerOptions>)
+            .restart_container(id, None)
             .await
             .map_err(|e| AppError::Docker(e.to_string()))?;
         Ok(())
@@ -297,9 +299,7 @@ impl DockerService {
             None => return Ok(()),
         };
 
-        let containers = docker
-            .list_containers(None::<ListContainersOptions<String>>)
-            .await?;
+        let containers = docker.list_containers(None).await?;
 
         let mut running_names = std::collections::HashSet::new();
 
@@ -315,8 +315,11 @@ impl DockerService {
                 .map(|n| n.trim_start_matches('/').to_string())
                 .unwrap_or_default();
 
-            let state = container.state.as_deref().unwrap_or("");
-            if state != "running" {
+            let is_running = container
+                .state
+                .as_ref()
+                .is_some_and(|s| s.as_ref() == "running");
+            if !is_running {
                 continue;
             }
 
@@ -324,10 +327,12 @@ impl DockerService {
 
             let mut stream = docker.stats(
                 &id,
-                Some(StatsOptions {
-                    stream: false,
-                    one_shot: true,
-                }),
+                Some(
+                    StatsOptionsBuilder::default()
+                        .stream(false)
+                        .one_shot(true)
+                        .build(),
+                ),
             );
 
             if let Some(result) = stream.next().await {
@@ -364,15 +369,30 @@ fn resolve_docker_socket(configured: &str) -> String {
     configured.to_string()
 }
 
-fn parse_stats(stats: &Stats, previous: Option<&ContainerStats>) -> ContainerStats {
+pub fn container_summary_state_string(
+    state: Option<ContainerSummaryStateEnum>,
+) -> String {
+    state
+        .map(|s| s.to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
+fn parse_stats(stats: &ContainerStatsResponse, previous: Option<&ContainerStats>) -> ContainerStats {
     let cpu_percent = calc_cpu_percent(stats, previous);
-    let (memory_usage, memory_limit) = calc_memory(&stats.memory_stats);
+    let (memory_usage, memory_limit) = calc_memory(stats.memory_stats.as_ref());
+    let cpu_stats = stats.cpu_stats.as_ref();
     ContainerStats {
         cpu_percent,
         memory_usage,
         memory_limit,
-        cpu_total_usage: stats.cpu_stats.cpu_usage.total_usage,
-        system_cpu_usage: stats.cpu_stats.system_cpu_usage.unwrap_or(0),
+        cpu_total_usage: cpu_stats
+            .and_then(|c| c.cpu_usage.as_ref())
+            .and_then(|u| u.total_usage)
+            .unwrap_or(0),
+        system_cpu_usage: cpu_stats
+            .and_then(|c| c.system_cpu_usage)
+            .unwrap_or(0),
     }
 }
 
@@ -419,9 +439,16 @@ fn parse_compose_name(name: &str) -> (Option<String>, Option<String>) {
     (Some(project), Some(service))
 }
 
-fn calc_cpu_percent(stats: &Stats, previous: Option<&ContainerStats>) -> f64 {
-    let cpu_total = stats.cpu_stats.cpu_usage.total_usage;
-    let system_cpu = stats.cpu_stats.system_cpu_usage.unwrap_or(0);
+fn calc_cpu_percent(stats: &ContainerStatsResponse, previous: Option<&ContainerStats>) -> f64 {
+    let Some(cpu_stats) = stats.cpu_stats.as_ref() else {
+        return 0.0;
+    };
+    let cpu_total = cpu_stats
+        .cpu_usage
+        .as_ref()
+        .and_then(|u| u.total_usage)
+        .unwrap_or(0);
+    let system_cpu = cpu_stats.system_cpu_usage.unwrap_or(0);
 
     let Some(prev) = previous else {
         return 0.0;
@@ -436,14 +463,17 @@ fn calc_cpu_percent(stats: &Stats, previous: Option<&ContainerStats>) -> f64 {
     let system_delta = system_cpu - prev.system_cpu_usage;
 
     if system_delta > 0 && cpu_delta > 0 {
-        let num_cpus = stats.cpu_stats.online_cpus.unwrap_or(1) as f64;
+        let num_cpus = cpu_stats.online_cpus.unwrap_or(1) as f64;
         (cpu_delta as f64 / system_delta as f64) * num_cpus * 100.0
     } else {
         0.0
     }
 }
 
-fn calc_memory(stats: &MemoryStats) -> (u64, u64) {
+fn calc_memory(stats: Option<&ContainerMemoryStats>) -> (u64, u64) {
+    let Some(stats) = stats else {
+        return (0, 0);
+    };
     let usage = stats.usage.unwrap_or(0);
     let limit = stats.limit.unwrap_or(0);
     (usage, limit)

@@ -6,7 +6,9 @@
 	import { api } from '$lib/api';
 	import { appConfig } from '$lib/config.svelte';
 	import { resolveLocale, t } from '$lib/locale';
-	import { ArrowUpCircle, RefreshCw, Trash2 } from 'lucide-svelte';
+	import ArrowUpCircle from '@lucide/svelte/icons/arrow-up-circle';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { onMount } from 'svelte';
 	import { formatBytes } from '$lib/utils';
 

@@ -17,7 +17,11 @@
 		groupHasRunning,
 		type ContainerGroup
 	} from '$lib/docker-groups';
-	import { Play, Square, RotateCw, ChevronDown, ChevronRight } from 'lucide-svelte';
+	import Play from '@lucide/svelte/icons/play';
+	import Square from '@lucide/svelte/icons/square';
+	import RotateCw from '@lucide/svelte/icons/rotate-cw';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { onMount } from 'svelte';
 
 	interface Props {

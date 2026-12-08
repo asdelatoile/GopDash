@@ -42,21 +42,23 @@
 				grid = null;
 			}
 
-			grid = GridStack.init(
+			const nextGrid = GridStack.init(
 				{
 					column: columns,
 					cellHeight: cellHeight,
 					margin: 10,
 					animate: true,
-					float: true,
+					mode: 'float',
 					staticGrid: layoutState.locked,
 					resizable: { handles: 'se' }
 				},
 				gridEl
 			);
+			if (!nextGrid) return;
 
-			grid.on('dragstop', scheduleSaveLayout);
-			grid.on('resizestop', scheduleSaveLayout);
+			nextGrid.on('dragstop', scheduleSaveLayout);
+			nextGrid.on('resizestop', scheduleSaveLayout);
+			grid = nextGrid;
 		});
 	});
 
