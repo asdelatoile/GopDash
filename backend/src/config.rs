@@ -41,6 +41,9 @@ pub struct AppConfig {
     pub homeassistant: Option<HomeAssistantConfig>,
 
     #[serde(default)]
+    pub sitewatcher: Option<SiteWatcherConfig>,
+
+    #[serde(default)]
     pub theme: ThemeConfig,
 
     #[serde(default)]
@@ -312,6 +315,35 @@ pub enum WidgetConfig {
         #[serde(default)]
         refresh_seconds: Option<u64>,
     },
+    Sitewatcher {
+        id: String,
+        title: Option<String>,
+        icon: Option<String>,
+        #[serde(default)]
+        x: i32,
+        #[serde(default)]
+        y: i32,
+        #[serde(default = "default_w")]
+        w: i32,
+        #[serde(default = "default_h")]
+        h: i32,
+        #[serde(default = "default_show_header")]
+        show_header: bool,
+        /// Optional URL opened when clicking the widget header
+        header_url: Option<String>,
+        /// Summary only (no per-domain list)
+        #[serde(default)]
+        compact: bool,
+        /// Override `services.yaml` → sitewatcher.days (1 | 7 | 30)
+        #[serde(default)]
+        days: Option<u32>,
+        /// Optional domain name filter (substring, case-insensitive)
+        #[serde(default)]
+        domains: Vec<String>,
+        /// Poll interval in seconds (default: refresh_interval from app.yaml, min 30)
+        #[serde(default)]
+        refresh_seconds: Option<u64>,
+    },
 }
 
 fn default_w() -> i32 {
@@ -505,7 +537,8 @@ impl WidgetConfig {
             | Self::Calendar { id, .. }
             | Self::Search { id, .. }
             | Self::Jellyfin { id, .. }
-            | Self::HomeAssistant { id, .. } => id,
+            | Self::HomeAssistant { id, .. }
+            | Self::Sitewatcher { id, .. } => id,
         }
     }
 
@@ -521,7 +554,8 @@ impl WidgetConfig {
             | Self::Calendar { x: px, y: py, w: pw, h: ph, .. }
             | Self::Search { x: px, y: py, w: pw, h: ph, .. }
             | Self::Jellyfin { x: px, y: py, w: pw, h: ph, .. }
-            | Self::HomeAssistant { x: px, y: py, w: pw, h: ph, .. } => {
+            | Self::HomeAssistant { x: px, y: py, w: pw, h: ph, .. }
+            | Self::Sitewatcher { x: px, y: py, w: pw, h: ph, .. } => {
                 *px = x;
                 *py = y;
                 *pw = w;
@@ -542,7 +576,8 @@ impl WidgetConfig {
             | Self::Calendar { x, y, w, h, .. }
             | Self::Search { x, y, w, h, .. }
             | Self::Jellyfin { x, y, w, h, .. }
-            | Self::HomeAssistant { x, y, w, h, .. } => (*x, *y, *w, *h),
+            | Self::HomeAssistant { x, y, w, h, .. }
+            | Self::Sitewatcher { x, y, w, h, .. } => (*x, *y, *w, *h),
         }
     }
 }
@@ -568,6 +603,24 @@ pub struct JellyfinConfig {
     pub api_key: String,
     #[serde(default)]
     pub insecure: bool,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct SiteWatcherConfig {
+    /// Status-page data URL (`…/slug/data`) or page base (`…/slug` — `/data` is appended)
+    pub url: String,
+    /// Default window: 1 | 7 | 30 (widget `days` can override)
+    #[serde(default = "default_sitewatcher_days")]
+    pub days: u32,
+    /// Bearer token for private status pages
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bearer_token: Option<String>,
+    #[serde(default)]
+    pub insecure: bool,
+}
+
+fn default_sitewatcher_days() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -723,6 +776,8 @@ struct ServicesFile {
     jellyfin: Option<JellyfinConfig>,
     #[serde(default)]
     homeassistant: Option<HomeAssistantConfig>,
+    #[serde(default)]
+    sitewatcher: Option<SiteWatcherConfig>,
 }
 
 /// `config/layout.yaml` — positions Gridstack, écrit par le backend.
@@ -768,6 +823,7 @@ fn merge_files(
         search_engines: services.search_engines,
         jellyfin: services.jellyfin,
         homeassistant: services.homeassistant,
+        sitewatcher: services.sitewatcher,
         theme: app.theme,
         settings: app.settings,
     }

@@ -102,6 +102,17 @@ widgets:
     switchs_columns: 1  # défaut : 1
     # refresh_seconds: 30   # optionnel — défaut = refresh_interval de app.yaml
 
+  # SiteWatcher — status page summary (services.yaml → sitewatcher)
+  - type: sitewatcher
+    id: sitewatcher-1
+    title: SiteWatcher
+    icon: lucide:activity
+    header_url: http://192.168.1.200:8084
+    compact: true          # true = bandeau only; false = + domain rows + sparkline
+    # days: 1              # optional override of services.yaml (1 | 7 | 30)
+    # domains: []          # optional name filter
+    # refresh_seconds: 60
+
   - type: bookmarks
     id: bookmarks-infra
     title: Infrastructure

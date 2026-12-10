@@ -36,6 +36,7 @@ pub fn router() -> Router<Arc<AppState>> {
         .route("/jellyfin/images/{item_id}", get(jellyfin_image))
         .route("/homeassistant/state", get(homeassistant_state))
         .route("/homeassistant/switch", post(homeassistant_switch))
+        .route("/sitewatcher/status", get(sitewatcher_status))
 }
 
 async fn health() -> Json<serde_json::Value> {
@@ -62,6 +63,7 @@ struct PublicConfig {
     jellyfin_url: Option<String>,
     homeassistant_configured: bool,
     homeassistant_url: Option<String>,
+    sitewatcher_configured: bool,
     theme: PublicTheme,
     persist_layout: bool,
     locale: String,
@@ -119,6 +121,10 @@ impl From<&AppConfig> for PublicConfig {
                     Some(url.trim_end_matches('/').to_string())
                 }
             }),
+            sitewatcher_configured: c
+                .sitewatcher
+                .as_ref()
+                .is_some_and(|s| !s.url.trim().is_empty()),
             theme: PublicTheme::from(&c.theme),
             persist_layout: c.settings.persist_layout,
             locale: c.settings.locale.clone(),
@@ -569,6 +575,66 @@ fn find_homeassistant_widget<'a>(
         }
         _ => Err(AppError::BadRequest(format!(
             "Widget is not home-assistant: {widget_id}"
+        ))),
+    }
+}
+
+#[derive(Deserialize)]
+struct SiteWatcherStatusQuery {
+    widget_id: String,
+    /// UI override (1 | 7 | 30); falls back to widget YAML then services.yaml
+    #[serde(default)]
+    days: Option<u32>,
+    #[serde(default)]
+    force: bool,
+}
+
+async fn sitewatcher_status(
+    State(state): State<Arc<AppState>>,
+    Query(q): Query<SiteWatcherStatusQuery>,
+) -> AppResult<Json<crate::services::sitewatcher::SiteWatcherStatus>> {
+    let config = state.config.get().await;
+    let sw_cfg = config
+        .sitewatcher
+        .as_ref()
+        .ok_or_else(|| AppError::BadRequest("SiteWatcher not configured".into()))?;
+
+    let (compact, widget_days, domains, refresh_secs) =
+        find_sitewatcher_widget(&config, &q.widget_id)?;
+    let days = q.days.or(widget_days).unwrap_or(sw_cfg.days);
+    let cache_secs = refresh_secs.max(30);
+
+    let status = state
+        .sitewatcher
+        .get_status(sw_cfg, days, compact, &domains, cache_secs, q.force)
+        .await?;
+
+    Ok(Json(status))
+}
+
+fn find_sitewatcher_widget(
+    config: &AppConfig,
+    widget_id: &str,
+) -> AppResult<(bool, Option<u32>, Vec<String>, u64)> {
+    let widget = config
+        .widgets
+        .iter()
+        .find(|w| w.id() == widget_id)
+        .ok_or_else(|| AppError::BadRequest(format!("Widget not found: {widget_id}")))?;
+
+    match widget {
+        WidgetConfig::Sitewatcher {
+            compact,
+            days,
+            domains,
+            refresh_seconds,
+            ..
+        } => {
+            let refresh_secs = refresh_seconds.unwrap_or(config.refresh_interval.max(30));
+            Ok((*compact, *days, domains.clone(), refresh_secs))
+        }
+        _ => Err(AppError::BadRequest(format!(
+            "Widget is not sitewatcher: {widget_id}"
         ))),
     }
 }

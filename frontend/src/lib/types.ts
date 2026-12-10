@@ -1,4 +1,4 @@
-export type WidgetType = 'docker' | 'docker-updates' | 'docker-stack' | 'system' | 'weather' | 'bookmarks' | 'rss' | 'calendar' | 'search' | 'jellyfin' | 'home-assistant';
+export type WidgetType = 'docker' | 'docker-updates' | 'docker-stack' | 'system' | 'weather' | 'bookmarks' | 'rss' | 'calendar' | 'search' | 'jellyfin' | 'home-assistant' | 'sitewatcher';
 export type DockerGroupBy = 'flat' | 'compose';
 export type SearchTarget = 'new-tab' | 'same-tab';
 
@@ -81,6 +81,17 @@ export type WidgetConfig =
 			switchs_columns?: number;
 			/** Intervalle de rafraîchissement des états en secondes (défaut : refresh_interval de app.yaml) */
 			refresh_seconds?: number;
+	  })
+	| (BaseWidget & {
+			type: 'sitewatcher';
+			/** Summary only — no per-domain list */
+			compact?: boolean;
+			/** Override services.yaml days (1 | 7 | 30) */
+			days?: number;
+			/** Optional domain name filter */
+			domains?: string[];
+			/** Poll interval in seconds (default: refresh_interval, min 30) */
+			refresh_seconds?: number;
 	  });
 
 export interface HomeAssistantEntityRef {
@@ -115,6 +126,7 @@ export interface AppConfig {
 	jellyfin_url: string | null;
 	homeassistant_configured: boolean;
 	homeassistant_url: string | null;
+	sitewatcher_configured: boolean;
 	search_engines: SearchEngineConfig[];
 	theme: ThemeConfig;
 	persist_layout: boolean;
@@ -321,6 +333,28 @@ export interface HaSensorState {
 export interface HomeAssistantWidgetState {
 	switchs: HaSwitchState[];
 	sensors: HaSensorState[];
+}
+
+export interface SiteWatcherDomain {
+	domain: string;
+	state: 'healthy' | 'attention' | 'down' | 'unknown' | string;
+	attention_count: number;
+	success_percent: number | null;
+	latency_ms: number | null;
+	last_checked_at: string | null;
+	/** 0 empty, 1 ok, 2 fail, 3 mixed */
+	sparkline: number[];
+}
+
+export interface SiteWatcherStatus {
+	days: number;
+	domain_count: number;
+	healthy_count: number;
+	attention_count: number;
+	down_count: number;
+	success_percent: number | null;
+	last_checked_at: string | null;
+	domains: SiteWatcherDomain[];
 }
 
 export interface SSEUpdate {

@@ -67,6 +67,14 @@ homeassistant:
   access_token: "******"
   # insecure: true   # certificats auto-signés
 
+# SiteWatcher status page JSON (https://github.com/NikKurkov/sitewatcher)
+# url = …/slug/data or …/slug ( /data is appended )
+sitewatcher:
+  url: http://192.168.1.200:8084/gopdash/data
+  days: 1                 # 1 | 7 | 30 (widget can override)
+  # bearer_token: "******"  # private status pages
+  # insecure: true
+
 search_engines:
   - id: google
     name: Google

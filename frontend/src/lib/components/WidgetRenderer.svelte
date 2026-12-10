@@ -11,6 +11,7 @@
 	import SearchWidget from './widgets/SearchWidget.svelte';
 	import JellyfinWidget from './widgets/JellyfinWidget.svelte';
 	import HomeAssistantWidget from './widgets/HomeAssistantWidget.svelte';
+	import SiteWatcherWidget from './widgets/SiteWatcherWidget.svelte';
 
 	let { widget }: { widget: WidgetConfig } = $props();
 </script>
@@ -37,4 +38,6 @@
 	<JellyfinWidget {widget} />
 {:else if widget.type === 'home-assistant'}
 	<HomeAssistantWidget {widget} />
+{:else if widget.type === 'sitewatcher'}
+	<SiteWatcherWidget {widget} />
 {/if}

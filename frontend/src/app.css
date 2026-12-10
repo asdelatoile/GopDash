@@ -181,6 +181,11 @@
   overflow-y: auto;
 }
 
+/* SiteWatcher: pin summary, scroll domains only */
+.grid-stack-item-content > [data-slot="card-content"].sitewatcher-card {
+  overflow: hidden;
+}
+
 .grid-stack-item-content:not(:has(.widget-header))
   > [data-slot="card-content"] {
   @apply py-4;

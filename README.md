@@ -110,6 +110,7 @@ The dashboard UI does not update automatically — after changing widgets, layou
 | `search` | Multi-engine web search | `type: search` + `service_id`, `target` |
 | `jellyfin` | Now Playing + library counts | `type: jellyfin` + config in `services.yaml` |
 | `home-assistant` | Sensors + switches (switch/light/input_boolean) | `type: home-assistant` + `switchs` / `sensors` |
+| `sitewatcher` | [SiteWatcher](https://github.com/NikKurkov/sitewatcher) status-page summary | `type: sitewatcher` + `sitewatcher` in `services.yaml` |
 
 ### Linking services.yaml ↔ dashboard.yaml
 
@@ -318,6 +319,36 @@ Widget in `config/dashboard.yaml`:
 ```
 
 The backend proxies Jellyfin calls (`/Sessions`, `/Items/Counts`) and posters. Refreshes according to `refresh_interval` in `app.yaml`.
+
+### SiteWatcher widget
+
+Optional summary of a [SiteWatcher](https://github.com/NikKurkov/sitewatcher) **status page** (public JSON `/data?days=1|7|30`, not the signed-in dashboard).
+
+In `config/services.yaml`:
+
+```yaml
+sitewatcher:
+  url: http://xxx.xxx.xxx.xxx:8080/gopdash/data   # or …/gopdash (appends /data)
+  days: 1                                       # 1 | 7 | 30
+  # bearer_token: "******"                      # private status pages
+  # insecure: true
+```
+
+Widget in `config/dashboard.yaml`:
+
+```yaml
+- type: sitewatcher
+  id: sitewatcher-1
+  title: SiteWatcher
+  icon: lucide:activity
+  header_url: http://xxx.xxx.xxx.xxx:8080/gopdash
+  compact: true          # true = status banner only; false = + domains + sparkline
+  # days: 7              # initial period (UI can switch 24h / 7d / 30d)
+  # domains: [wegop]     # optional name filter
+  # refresh_seconds: 60
+```
+
+The widget shows a **24h / 7d / 30d** period control (choice kept in the browser). The backend proxies and caches the status-page JSON. Parsing is defensive so minor schema differences on your instance still work.
 
 ### Home Assistant widget
 

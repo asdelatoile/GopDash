@@ -130,6 +130,15 @@ export const api = {
 			body: JSON.stringify({ widget_id: widgetId, entity_id: entityId, on })
 		}),
 
+	getSiteWatcherStatus: (widgetId: string, options?: { days?: number; force?: boolean }) => {
+		const params = new URLSearchParams({ widget_id: widgetId });
+		if (options?.days != null) params.set('days', String(options.days));
+		if (options?.force) params.set('force', 'true');
+		return request<import('./types').SiteWatcherStatus>(
+			`/sitewatcher/status?${params.toString()}`
+		);
+	},
+
 	saveLayout: (widgets: import('./types').WidgetLayout[]) =>
 		request<import('./types').LayoutSaveResponse>('/config/layout', {
 			method: 'PUT',

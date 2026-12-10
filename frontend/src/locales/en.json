@@ -65,5 +65,14 @@
 	"homeassistant_loading": "Loading Home Assistant…",
 	"homeassistant_error": "Home Assistant error",
 	"homeassistant_not_configured": "Home Assistant not configured (services.yaml)",
-	"homeassistant_no_entities": "No entities configured (switchs / sensors)"
+	"homeassistant_no_entities": "No entities configured (switchs / sensors)",
+	"sitewatcher_loading": "Loading SiteWatcher…",
+	"sitewatcher_error": "SiteWatcher error",
+	"sitewatcher_not_configured": "SiteWatcher not configured (services.yaml)",
+	"sitewatcher_no_domains": "No domains",
+	"sitewatcher_summary_healthy": "All healthy",
+	"sitewatcher_summary_attention": "{count} need attention",
+	"sitewatcher_summary_down": "{count} down",
+	"sitewatcher_domains_count": "{count} domains",
+	"sitewatcher_period": "Period"
 }

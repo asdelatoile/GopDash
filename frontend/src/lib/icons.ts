@@ -18,7 +18,8 @@ const DEFAULT_WIDGET_ICONS: Record<WidgetType, string> = {
 	calendar: 'lucide:calendar',
 	search: 'lucide:search',
 	jellyfin: 'sh:jellyfin',
-	'home-assistant': 'sh:home-assistant'
+	'home-assistant': 'sh:home-assistant',
+	sitewatcher: 'lucide:activity'
 };
 
 export function defaultWidgetIcon(type: WidgetType): string {

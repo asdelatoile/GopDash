@@ -65,5 +65,14 @@
 	"homeassistant_loading": "Chargement Home Assistant…",
 	"homeassistant_error": "Erreur Home Assistant",
 	"homeassistant_not_configured": "Home Assistant non configuré (services.yaml)",
-	"homeassistant_no_entities": "Aucune entité configurée (switchs / sensors)"
+	"homeassistant_no_entities": "Aucune entité configurée (switchs / sensors)",
+	"sitewatcher_loading": "Chargement SiteWatcher…",
+	"sitewatcher_error": "Erreur SiteWatcher",
+	"sitewatcher_not_configured": "SiteWatcher non configuré (services.yaml)",
+	"sitewatcher_no_domains": "Aucun domaine",
+	"sitewatcher_summary_healthy": "Tout est sain",
+	"sitewatcher_summary_attention": "{count} à surveiller",
+	"sitewatcher_summary_down": "{count} hors service",
+	"sitewatcher_domains_count": "{count} domaines",
+	"sitewatcher_period": "Période"
 }

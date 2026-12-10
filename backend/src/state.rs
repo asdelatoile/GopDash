@@ -5,6 +5,7 @@ use crate::services::homeassistant::HomeAssistantService;
 use crate::services::jellyfin::JellyfinService;
 use crate::services::rss::RssService;
 use crate::services::session::SessionStore;
+use crate::services::sitewatcher::SiteWatcherService;
 use crate::services::system::SystemService;
 use crate::services::weather::WeatherService;
 use std::sync::Arc;
@@ -20,6 +21,7 @@ pub struct AppState {
     pub health: Arc<HealthService>,
     pub jellyfin: Arc<JellyfinService>,
     pub homeassistant: Arc<HomeAssistantService>,
+    pub sitewatcher: Arc<SiteWatcherService>,
     pub sessions: Arc<SessionStore>,
     pub config_tx: broadcast::Sender<()>,
 }
@@ -36,6 +38,7 @@ impl AppState {
         let health = Arc::new(HealthService::new());
         let jellyfin = Arc::new(JellyfinService::new());
         let homeassistant = Arc::new(HomeAssistantService::new());
+        let sitewatcher = Arc::new(SiteWatcherService::new());
         let sessions = Arc::new(SessionStore::new());
         let (config_tx, _) = broadcast::channel(16);
 
@@ -48,6 +51,7 @@ impl AppState {
             health,
             jellyfin,
             homeassistant,
+            sitewatcher,
             sessions,
             config_tx,
         })

@@ -5,5 +5,6 @@ pub mod homeassistant;
 pub mod jellyfin;
 pub mod rss;
 pub mod session;
+pub mod sitewatcher;
 pub mod system;
 pub mod weather;
