@@ -12,6 +12,8 @@ Ultra-lightweight self-hosted dashboard. Single Docker container, drag & drop, w
 
 ![Another dashboard example](docs/dashboard-preview-2.png)
 
+![Dashboard with SiteWatcher and Home Assistant](docs/dashboard-preview-3.jpg)
+
 ## Stack
 
 | Layer | Technology |
