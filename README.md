@@ -97,6 +97,35 @@ Edit YAML files in `config/` while GopDash is running: the backend watches them 
 
 The dashboard UI does not update automatically — after changing widgets, layout, theme, or similar settings, **refresh the browser** to apply them. Live data inside widgets (system metrics, Docker, Home Assistant, etc.) still updates via SSE or per-widget polling.
 
+## Dashboard tabs
+
+Optional multi-view dashboards. Define tabs in `config/dashboard.yaml`, then assign widgets with `tab: <id>`.
+
+```yaml
+tabs:
+  - id: home
+    title: Home
+    icon: lucide:home
+  - id: ops
+    title: Ops
+    icon: lucide:server
+
+widgets:
+  - type: weather
+    id: weather-1
+    tab: home
+    title: Weather
+  - type: docker
+    id: docker-1
+    tab: ops
+    title: Containers
+```
+
+- With **0 or 1** tab, the tab bar is hidden (legacy single-view configs keep working).
+- With **2+** tabs, a tab bar appears in the **app header**.
+- Widgets without `tab` belong to the **first** tab.
+- The active tab is remembered in the browser; layouts stay per widget id in `layout.yaml`.
+
 ## Available widgets
 
 | Widget | Description | YAML config |
@@ -202,6 +231,7 @@ Common options on any widget in `config/dashboard.yaml`:
 ```yaml
 - type: system
   id: system-1
+  tab: home                      # optional — dashboard tab id (see Dashboard tabs)
   title: System
   show_header: true              # show title + icon (default: true)
   header_url: https://example.com  # optional — open this URL when clicking the header (new tab)

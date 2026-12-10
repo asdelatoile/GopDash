@@ -44,6 +44,7 @@
 	"docker_stack_empty": "Aucun container trouvé",
 	"dashboard_loading": "Chargement…",
 	"dashboard_no_widgets": "Aucun widget configuré",
+	"dashboard_tabs": "Onglets du tableau de bord",
 	"dashboard_layout_saved": "Disposition enregistrée dans config/layout.yaml",
 	"login_subtitle": "Connectez-vous pour accéder au dashboard",
 	"login_username": "Identifiant",

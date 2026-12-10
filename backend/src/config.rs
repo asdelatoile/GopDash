@@ -19,6 +19,10 @@ pub struct AppConfig {
     #[serde(default)]
     pub widgets: Vec<WidgetConfig>,
 
+    /// Dashboard tabs (optional). When empty/omitted, all widgets share one view.
+    #[serde(default)]
+    pub tabs: Vec<DashboardTab>,
+
     #[serde(default)]
     pub weather: Option<WeatherConfig>,
 
@@ -71,6 +75,9 @@ pub struct AuthConfig {
 pub enum WidgetConfig {
     Docker {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -97,6 +104,9 @@ pub enum WidgetConfig {
     #[serde(rename = "docker-updates")]
     DockerUpdates {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -119,6 +129,9 @@ pub enum WidgetConfig {
     #[serde(rename = "docker-stack")]
     DockerStack {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -139,6 +152,9 @@ pub enum WidgetConfig {
     },
     System {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -156,6 +172,9 @@ pub enum WidgetConfig {
     },
     Weather {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -177,6 +196,9 @@ pub enum WidgetConfig {
     },
     Bookmarks {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -198,6 +220,9 @@ pub enum WidgetConfig {
     },
     Rss {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -218,6 +243,9 @@ pub enum WidgetConfig {
     },
     Calendar {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -244,6 +272,9 @@ pub enum WidgetConfig {
     },
     Search {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -265,6 +296,9 @@ pub enum WidgetConfig {
     },
     Jellyfin {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -289,6 +323,9 @@ pub enum WidgetConfig {
     #[serde(rename = "home-assistant")]
     HomeAssistant {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -317,6 +354,9 @@ pub enum WidgetConfig {
     },
     Sitewatcher {
         id: String,
+        /// Dashboard tab id (optional — defaults to first tab)
+        #[serde(default)]
+        tab: Option<String>,
         title: Option<String>,
         icon: Option<String>,
         #[serde(default)]
@@ -524,6 +564,13 @@ pub struct WidgetLayoutUpdate {
     pub h: i32,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct DashboardTab {
+    pub id: String,
+    pub title: Option<String>,
+    pub icon: Option<String>,
+}
+
 impl WidgetConfig {
     pub fn id(&self) -> &str {
         match self {
@@ -539,6 +586,24 @@ impl WidgetConfig {
             | Self::Jellyfin { id, .. }
             | Self::HomeAssistant { id, .. }
             | Self::Sitewatcher { id, .. } => id,
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn tab(&self) -> Option<&str> {
+        match self {
+            Self::Docker { tab, .. }
+            | Self::DockerUpdates { tab, .. }
+            | Self::DockerStack { tab, .. }
+            | Self::System { tab, .. }
+            | Self::Weather { tab, .. }
+            | Self::Bookmarks { tab, .. }
+            | Self::Rss { tab, .. }
+            | Self::Calendar { tab, .. }
+            | Self::Search { tab, .. }
+            | Self::Jellyfin { tab, .. }
+            | Self::HomeAssistant { tab, .. }
+            | Self::Sitewatcher { tab, .. } => tab.as_deref(),
         }
     }
 
@@ -756,6 +821,8 @@ struct AppFile {
 #[derive(Debug, Deserialize, Serialize)]
 struct DashboardFile {
     #[serde(default)]
+    tabs: Vec<DashboardTab>,
+    #[serde(default)]
     widgets: Vec<WidgetConfig>,
 }
 
@@ -816,6 +883,7 @@ fn merge_files(
         auth: app.auth,
         refresh_interval: app.refresh_interval,
         widgets,
+        tabs: dashboard.tabs,
         weather: services.weather,
         bookmarks: services.bookmarks,
         rss: services.rss,

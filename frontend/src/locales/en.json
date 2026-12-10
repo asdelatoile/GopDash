@@ -44,6 +44,7 @@
 	"docker_stack_empty": "No containers found",
 	"dashboard_loading": "Loading…",
 	"dashboard_no_widgets": "No widgets configured",
+	"dashboard_tabs": "Dashboard tabs",
 	"dashboard_layout_saved": "Layout saved to config/layout.yaml",
 	"login_subtitle": "Sign in to access the dashboard",
 	"login_username": "Username",

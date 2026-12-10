@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 use crate::config::{
-    AppConfig, SearchEngineConfig, ThemeConfig, ThemeMode, ThemePreset, WidgetConfig,
+    AppConfig, DashboardTab, SearchEngineConfig, ThemeConfig, ThemeMode, ThemePreset, WidgetConfig,
     WidgetLayoutUpdate,
 };
 use crate::error::{AppError, AppResult};
@@ -53,6 +53,7 @@ struct PublicConfig {
     title: String,
     refresh_interval: u64,
     widgets: Vec<WidgetConfig>,
+    tabs: Vec<DashboardTab>,
     auth_enabled: bool,
     weather_configured: bool,
     weather_show_forecast: bool,
@@ -89,6 +90,7 @@ impl From<&AppConfig> for PublicConfig {
             title: c.title.clone(),
             refresh_interval: c.refresh_interval,
             widgets: c.widgets.clone(),
+            tabs: c.tabs.clone(),
             auth_enabled: c.auth.enabled,
             weather_configured: c.weather.is_some(),
             weather_show_forecast: c

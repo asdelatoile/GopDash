@@ -2,14 +2,27 @@
 # Les positions (x/y/w/h) sont gérées dans config/layout.yaml.
 #
 # icon : lucide:<nom> | sh:<nom> (selfh.st) | /icons/<fichier> | https://...
+#
+# Onglets (optionnel) — dès qu'il y en a 2+, une barre d'onglets s'affiche.
+# Chaque widget peut cibler un onglet via `tab: <id>` (sinon → premier onglet).
+tabs:
+  - id: home
+    title: Home
+    icon: lucide:home
+  - id: ops
+    title: Ops
+    icon: lucide:server
+
 widgets:
   - type: system
     id: system-1
+    tab: ops
     title: Serveur
     icon: lucide:server
 
   - type: weather
     id: weather-1
+    tab: home
     title: Météo
     icon: lucide:cloud-sun
     # location: Lyon,FR   # optionnel — défaut = services.yaml → weather.default_location
@@ -23,6 +36,7 @@ widgets:
 
   - type: calendar
     id: calendar-1
+    tab: home
     title: Calendrier
     icon: lucide:calendar
     show_header: false
@@ -32,6 +46,7 @@ widgets:
 
   - type: search
     id: search-1
+    tab: home
     title: Recherche
     icon: lucide:search
     service_id: duckduckgo
@@ -39,6 +54,7 @@ widgets:
 
   - type: docker
     id: docker-1
+    tab: ops
     title: Containers
     icon: lucide:container
     containers:
@@ -51,6 +67,7 @@ widgets:
 
   - type: docker-updates
     id: docker-updates-1
+    tab: ops
     title: Mises à jour
     icon: lucide:toolbox
     # containers:
@@ -60,6 +77,7 @@ widgets:
 
   - type: docker-stack
     id: docker-stack-1
+    tab: ops
     title: Stacks
     icon: lucide:layers
     stacks:
@@ -70,6 +88,7 @@ widgets:
 
   - type: bookmarks
     id: bookmarks-media
+    tab: home
     title: Media
     icon: lucide:video
     service_id: media   # services.yaml → bookmarks[].id
@@ -77,6 +96,7 @@ widgets:
 
   - type: jellyfin
     id: jellyfin-1
+    tab: home
     title: Jellyfin
     icon: sh:jellyfin
     # header_url: https://jellyfin.local  # optional — clickable header link
@@ -86,6 +106,7 @@ widgets:
 
   - type: home-assistant
     id: ha-salon
+    tab: home
     title: Salon
     icon: sh:home-assistant
     switchs:
@@ -105,6 +126,7 @@ widgets:
   # SiteWatcher — status page summary (services.yaml → sitewatcher)
   - type: sitewatcher
     id: sitewatcher-1
+    tab: ops
     title: SiteWatcher
     icon: sh:sitewatcher
     header_url: http://192.168.1.200:8084
@@ -115,6 +137,7 @@ widgets:
 
   - type: bookmarks
     id: bookmarks-infra
+    tab: ops
     title: Infrastructure
     icon: lucide:network
     service_id: infrastructure
@@ -122,6 +145,7 @@ widgets:
 
   - type: rss
     id: rss-tech
+    tab: home
     title: Hacker News
     icon: lucide:newspaper
     service_id: tech
@@ -129,6 +153,7 @@ widgets:
 
   - type: rss
     id: rss-selfhosted
+    tab: home
     title: Self-hosted
     icon: lucide:rss
     service_id: selfhosted

@@ -2,6 +2,14 @@
 	import { gridItemAttrs, type WidgetConfig } from '$lib/types';
 	import { appConfig } from '$lib/config.svelte';
 	import { layoutState, notifyLayoutSaved } from '$lib/layout.svelte';
+	import {
+		defaultTabId,
+		localLayoutStorageKey,
+		resolveTabs,
+		syncTabState,
+		tabState,
+		widgetsForTab
+	} from '$lib/tabs.svelte';
 	import { onMount, tick } from 'svelte';
 	import { GridStack } from 'gridstack';
 	import WidgetRenderer from './WidgetRenderer.svelte';
@@ -16,10 +24,13 @@
 	const locale = $derived(resolveLocale(appConfig.data));
 	const gridColumns = $derived(appConfig.data?.grid?.columns ?? 24);
 	const gridCellHeight = $derived(appConfig.data?.grid?.cell_height ?? 15);
+	const tabs = $derived(resolveTabs(appConfig.data));
+	const activeTabId = $derived(tabState.activeTabId);
 
-	const widgets = $derived(
+	const allWidgets = $derived(
 		appConfig.data && !appConfig.loading ? resolveWidgets(appConfig.data.widgets) : []
 	);
+	const widgets = $derived(widgetsForTab(allWidgets, tabs, activeTabId));
 
 	onMount(() => {
 		return () => {
@@ -30,9 +41,16 @@
 	});
 
 	$effect(() => {
+		if (appConfig.loading) return;
+		syncTabState(appConfig.data);
+	});
+
+	$effect(() => {
 		if (appConfig.loading || widgets.length === 0 || !gridEl) return;
 		const columns = gridColumns;
 		const cellHeight = gridCellHeight;
+		const _tab = activeTabId;
+		void _tab;
 
 		void tick().then(() => {
 			if (!gridEl || widgets.length === 0) return;
@@ -74,16 +92,17 @@
 	}
 
 	function applyLocalLayout(serverWidgets: WidgetConfig[]): WidgetConfig[] {
+		const fallbackTab = defaultTabId(tabs);
 		try {
-			const saved = localStorage.getItem('gopdash-layout');
-			if (!saved) return serverWidgets;
-
-			const layout = JSON.parse(saved) as Record<
-				string,
-				{ x: number; y: number; w: number; h: number }
-			>;
-
 			return serverWidgets.map((w) => {
+				const tabId = w.tab?.trim() || fallbackTab;
+				const saved = localStorage.getItem(localLayoutStorageKey(tabId));
+				if (!saved) return w;
+
+				const layout = JSON.parse(saved) as Record<
+					string,
+					{ x: number; y: number; w: number; h: number }
+				>;
 				const pos = layout[w.id];
 				if (!pos) return w;
 				return {
@@ -95,7 +114,6 @@
 				};
 			});
 		} catch {
-			localStorage.removeItem('gopdash-layout');
 			return serverWidgets;
 		}
 	}
@@ -123,13 +141,14 @@
 		const payload = Object.entries(layout).map(([id, pos]) => ({ id, ...pos }));
 
 		if (!persistLayout) {
-			localStorage.setItem('gopdash-layout', JSON.stringify(layout));
+			localStorage.setItem(localLayoutStorageKey(activeTabId), JSON.stringify(layout));
 		}
 
 		api
 			.saveLayout(payload)
 			.then((res) => {
 				if (res.persisted) {
+					localStorage.removeItem(localLayoutStorageKey(activeTabId));
 					localStorage.removeItem('gopdash-layout');
 					notifyLayoutSaved();
 				}
@@ -143,15 +162,19 @@
 {:else if appConfig.error}
 	<div class="flex items-center justify-center h-64 text-destructive">{appConfig.error}</div>
 {:else if widgets.length === 0}
-	<div class="flex items-center justify-center h-64 text-muted-foreground">{t('dashboard_no_widgets', locale)}</div>
-{:else}
-	<div class="grid-stack" class:layout-locked={layoutState.locked} bind:this={gridEl}>
-		{#each widgets as widget (widget.id)}
-			<div class="grid-stack-item" {...gridItemAttrs(widget)}>
-				<div class="grid-stack-item-content">
-					<WidgetRenderer {widget} />
-				</div>
-			</div>
-		{/each}
+	<div class="flex items-center justify-center h-64 text-muted-foreground">
+		{t('dashboard_no_widgets', locale)}
 	</div>
+{:else}
+	{#key activeTabId ?? 'all'}
+		<div class="grid-stack" class:layout-locked={layoutState.locked} bind:this={gridEl}>
+			{#each widgets as widget (widget.id)}
+				<div class="grid-stack-item" {...gridItemAttrs(widget)}>
+					<div class="grid-stack-item-content">
+						<WidgetRenderer {widget} />
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/key}
 {/if}

@@ -12,6 +12,8 @@ interface BaseWidget {
 	id: string;
 	title?: string;
 	icon?: string;
+	/** Dashboard tab id (optional — first tab when omitted) */
+	tab?: string;
 	/** Affiche le header (titre + icône). Défaut : true */
 	show_header?: boolean;
 	/** URL opened when clicking the widget header (new tab) */
@@ -20,6 +22,12 @@ interface BaseWidget {
 	y: number;
 	w: number;
 	h: number;
+}
+
+export interface DashboardTab {
+	id: string;
+	title?: string;
+	icon?: string;
 }
 
 export type WidgetConfig =
@@ -117,6 +125,7 @@ export interface AppConfig {
 	title: string;
 	refresh_interval: number;
 	widgets: WidgetConfig[];
+	tabs: DashboardTab[];
 	auth_enabled: boolean;
 	weather_configured: boolean;
 	weather_show_forecast: boolean;
